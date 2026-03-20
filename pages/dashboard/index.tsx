@@ -1,20 +1,30 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { onAuthStateChanged, signOut } from "firebase/auth";
-import { collection, onSnapshot, query, where } from "firebase/firestore";
+import { onAuthStateChanged, signOut, type User } from "firebase/auth";
+import {
+	collection,
+	deleteDoc,
+	doc,
+	onSnapshot,
+	query,
+	where,
+} from "firebase/firestore";
 import { auth, db } from "../../lib/firebase";
 import ProductForm from "../../components/ProductForm";
+import type { Product } from "../../types/product";
 
 export default function DashboardPage() {
 	const router = useRouter();
-	const [user, setUser] = useState(null);
+	const [user, setUser] = useState<User | null>(null);
 	const [isCheckingAuth, setIsCheckingAuth] = useState(true);
 	const [isLoggingOut, setIsLoggingOut] = useState(false);
 	const [error, setError] = useState("");
-	const [products, setProducts] = useState([]);
+	const [products, setProducts] = useState<Product[]>([]);
 	const [isLoadingProducts, setIsLoadingProducts] = useState(true);
 	const [productsError, setProductsError] = useState("");
+	const [deleteError, setDeleteError] = useState("");
+	const [deletingProductId, setDeletingProductId] = useState<string | null>(null);
 
 	useEffect(() => {
 		const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
@@ -48,9 +58,9 @@ export default function DashboardPage() {
 		const unsubscribe = onSnapshot(
 			productsQuery,
 			(snapshot) => {
-				const userProducts = snapshot.docs.map((productDoc) => ({
+				const userProducts: Product[] = snapshot.docs.map((productDoc) => ({
 					id: productDoc.id,
-					...productDoc.data(),
+					...(productDoc.data() as Omit<Product, "id">),
 				}));
 
 				userProducts.sort((a, b) => {
@@ -87,6 +97,37 @@ export default function DashboardPage() {
 			setError("Could not log out. Please try again.");
 		} finally {
 			setIsLoggingOut(false);
+		}
+	};
+
+	const handleDeleteProduct = async (product: Product) => {
+		if (!user?.uid) {
+			setDeleteError("You must be logged in to delete a product.");
+			return;
+		}
+
+		if (product.userId !== user.uid) {
+			setDeleteError("You can only delete products that you created.");
+			return;
+		}
+
+		const isConfirmed = window.confirm(
+			`Delete \"${product.title || "Untitled Product"}\"? This cannot be undone.`,
+		);
+		if (!isConfirmed) {
+			return;
+		}
+
+		setDeleteError("");
+		setDeletingProductId(product.id);
+
+		try {
+			await deleteDoc(doc(db, "products", product.id));
+		} catch (deleteProductError) {
+			console.error("Failed to delete product", deleteProductError);
+			setDeleteError("Could not delete product. Please try again.");
+		} finally {
+			setDeletingProductId(null);
 		}
 	};
 
@@ -129,6 +170,12 @@ export default function DashboardPage() {
 						</p>
 					) : null}
 
+					{deleteError ? (
+						<p className="rounded-lg border border-rose-400/40 bg-rose-950/50 px-3 py-2 text-sm text-rose-200">
+							{deleteError}
+						</p>
+					) : null}
+
 					{!isLoadingProducts && !productsError && products.length === 0 ? (
 						<p className="text-sm text-slate-600">No products yet. Create your first one below.</p>
 					) : null}
@@ -137,20 +184,30 @@ export default function DashboardPage() {
 						<ul className="grid gap-3 sm:grid-cols-2">
 							{products.map((product) => (
 								<li key={product.id}>
-									<Link
-										href={`/product/${product.id}`}
-										className="block h-full rounded-xl border border-border bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40"
-									>
-										<p className="text-sm font-semibold text-slate-900">
-											{product.title || "Untitled Product"}
-										</p>
-										<p className="mt-2 line-clamp-3 text-sm leading-relaxed text-slate-600">
-											{product.description || "No description added yet."}
-										</p>
-										<p className="mt-3 text-xs font-semibold uppercase tracking-wide text-sky-700">
-											View details
-										</p>
-									</Link>
+									<div className="h-full rounded-xl border border-border bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-md">
+										<Link
+											href={`/product/${product.id}`}
+											className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40"
+										>
+											<p className="text-sm font-semibold text-slate-900">
+												{product.title || "Untitled Product"}
+											</p>
+											<p className="mt-2 line-clamp-3 text-sm leading-relaxed text-slate-600">
+												{product.description || "No description added yet."}
+											</p>
+											<p className="mt-3 text-xs font-semibold uppercase tracking-wide text-sky-700">
+												View details
+											</p>
+										</Link>
+										<button
+											type="button"
+											onClick={() => handleDeleteProduct(product)}
+											disabled={deletingProductId === product.id}
+											className="mt-4 inline-flex rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-70"
+										>
+											{deletingProductId === product.id ? "Deleting..." : "Delete"}
+										</button>
+									</div>
 								</li>
 							))}
 						</ul>

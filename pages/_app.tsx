@@ -1,8 +1,9 @@
-import "../app/globals.css";
+import "../styles/globals.css";
+import type { AppProps } from "next/app";
 import MainMenu from "../components/MainMenu";
 import LiquidEtherBackground from "../components/LiquidEtherBackground";
 
-export default function App({ Component, pageProps }) {
+export default function App({ Component, pageProps }: AppProps) {
 	return (
 		<div className="relative min-h-screen bg-slate-950 text-foreground">
 			<LiquidEtherBackground />

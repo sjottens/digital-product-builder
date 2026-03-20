@@ -1,12 +1,13 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/router";
 import {
 	createUserWithEmailAndPassword,
 	signInWithEmailAndPassword,
+	type AuthError,
 } from "firebase/auth";
 import { auth } from "../lib/firebase";
 
-const getAuthErrorMessage = (errorCode) => {
+const getAuthErrorMessage = (errorCode?: string) => {
 	switch (errorCode) {
 		case "auth/invalid-email":
 			return "Please enter a valid email address.";
@@ -52,7 +53,7 @@ export default function LoginPage() {
 		? "Already have an account? Log in"
 		: "Need an account? Sign up";
 
-	const handleSubmit = async (event) => {
+	const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		setError("");
 		setIsSubmitting(true);
@@ -68,7 +69,7 @@ export default function LoginPage() {
 
 			await router.replace("/dashboard");
 		} catch (err) {
-			setError(getAuthErrorMessage(err?.code));
+			setError(getAuthErrorMessage((err as AuthError).code));
 		} finally {
 			setIsSubmitting(false);
 		}

@@ -19,9 +19,6 @@ export default function LiquidEtherBackground() {
                 takeoverDuration={0.25}
                 autoResumeDelay={3000}
                 autoRampDuration={0.6}
-                color0="#000005"
-                color1="#6694ff"
-                color2="#fefbfb"
             />
         </div>
 	);

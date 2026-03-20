@@ -2,7 +2,13 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 
-const NAV_ITEMS = [
+type NavItem = {
+	label: string;
+	href: string;
+	match: "exact" | "prefix";
+};
+
+const NAV_ITEMS: NavItem[] = [
 	{ label: "Home", href: "/", match: "exact" },
 	{ label: "Product List", href: "/products", match: "prefix" },
 	{ label: "Dashboard", href: "/dashboard", match: "prefix" },
@@ -17,7 +23,7 @@ export default function MainMenu() {
 		setIsMobileOpen(false);
 	}, [router.asPath]);
 
-	const isActive = (item) => {
+	const isActive = (item: NavItem) => {
 		const currentPath = router.asPath.split("?")[0].split("#")[0];
 
 		if (item.match === "exact") {

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "../../lib/firebase";
+import type { Product } from "../../types/product";
 
 const STRIPE_PAYMENT_LINK = "https://buy.stripe.com/test_placeholder";
 
@@ -9,7 +10,7 @@ export default function ProductDetailsPage() {
 	const router = useRouter();
 	const { id } = router.query;
 
-	const [product, setProduct] = useState(null);
+	const [product, setProduct] = useState<Product | null>(null);
 	const [isLoading, setIsLoading] = useState(true);
 	const [error, setError] = useState("");
 
@@ -38,7 +39,10 @@ export default function ProductDetailsPage() {
 					return;
 				}
 
-				setProduct({ id: productSnapshot.id, ...productSnapshot.data() });
+				setProduct({
+					id: productSnapshot.id,
+					...(productSnapshot.data() as Omit<Product, "id">),
+				});
 			} catch (fetchError) {
 				console.error("Failed to fetch product", fetchError);
 				setError("Failed to load product. Please try again.");

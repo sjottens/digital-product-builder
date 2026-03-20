@@ -2,9 +2,10 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { collection, getDocs, orderBy, query } from "firebase/firestore";
 import { db } from "../lib/firebase";
+import type { Product } from "../types/product";
 
 export default function ProductsPage() {
-	const [products, setProducts] = useState([]);
+	const [products, setProducts] = useState<Product[]>([]);
 	const [isLoading, setIsLoading] = useState(true);
 	const [error, setError] = useState("");
 
@@ -19,9 +20,9 @@ export default function ProductsPage() {
 					orderBy("createdAt", "desc"),
 				);
 				const snapshot = await getDocs(productsQuery);
-				const productItems = snapshot.docs.map((docItem) => ({
+				const productItems: Product[] = snapshot.docs.map((docItem) => ({
 					id: docItem.id,
-					...docItem.data(),
+					...(docItem.data() as Omit<Product, "id">),
 				}));
 
 				setProducts(productItems);

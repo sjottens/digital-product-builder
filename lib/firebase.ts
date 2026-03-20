@@ -1,9 +1,9 @@
-import { getApp, getApps, initializeApp } from "firebase/app";
+import { getApp, getApps, initializeApp, type FirebaseOptions } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 
-const firebaseConfig = {
+const firebaseConfig: FirebaseOptions = {
 	apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
 	authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
 	projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
@@ -12,7 +12,15 @@ const firebaseConfig = {
 	appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
-const envVarNameByConfigKey = {
+type RequiredFirebaseConfigKey =
+	| "apiKey"
+	| "authDomain"
+	| "projectId"
+	| "storageBucket"
+	| "messagingSenderId"
+	| "appId";
+
+const envVarNameByConfigKey: Record<RequiredFirebaseConfigKey, string> = {
 	apiKey: "NEXT_PUBLIC_FIREBASE_API_KEY",
 	authDomain: "NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN",
 	projectId: "NEXT_PUBLIC_FIREBASE_PROJECT_ID",
@@ -23,7 +31,7 @@ const envVarNameByConfigKey = {
 
 const missingEnvVars = Object.entries(firebaseConfig)
 	.filter(([, value]) => !value)
-	.map(([key]) => envVarNameByConfigKey[key]);
+	.map(([key]) => envVarNameByConfigKey[key as RequiredFirebaseConfigKey]);
 
 if (missingEnvVars.length > 0) {
 	throw new Error(

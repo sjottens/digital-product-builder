@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { collection, getDocs, orderBy, query } from "firebase/firestore";
 import { db } from "../lib/firebase";
+import type { Product } from "../types/product";
 
 const HOW_IT_WORKS_STEPS = [
 	{
@@ -19,7 +20,7 @@ const HOW_IT_WORKS_STEPS = [
 ];
 
 export default function HomePage() {
-	const [products, setProducts] = useState([]);
+	const [products, setProducts] = useState<Product[]>([]);
 	const [isLoading, setIsLoading] = useState(true);
 	const [error, setError] = useState("");
 	const [isPageVisible, setIsPageVisible] = useState(false);
@@ -37,9 +38,9 @@ export default function HomePage() {
 				);
 				const snapshot = await getDocs(productsQuery);
 
-				const productItems = snapshot.docs.map((docItem) => ({
+				const productItems: Product[] = snapshot.docs.map((docItem) => ({
 					id: docItem.id,
-					...docItem.data(),
+					...(docItem.data() as Omit<Product, "id">),
 				}));
 
 				setProducts(productItems);
